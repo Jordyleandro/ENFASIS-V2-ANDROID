@@ -4,12 +4,15 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
@@ -18,6 +21,16 @@ class MainActivity : Activity() {
     private lateinit var coordinatePanel: LinearLayout
     private lateinit var xInput: EditText
     private lateinit var yInput: EditText
+    private lateinit var intervalInput: EditText
+    private lateinit var clicksInput: EditText
+    private val handler = Handler(Looper.getMainLooper())
+    private var running = false
+    private var completedClicks = 0
+    private var targetClicks = 0
+    private var intervalMs = 250L
+    private var targetX = 0f
+    private var targetY = 0f
+    private val clickTask = Runnable { performNextClick() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,30 +61,25 @@ class MainActivity : Activity() {
             text = "ACTIVAR ACCESIBILIDAD"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }, matchWidth())
+        root.addView(TextView(this).apply {
+            text = "Intervalo entre clics (ms)"
+            setTextColor(0xFFFFFFFF.toInt())
+        }, matchWidth())
+        intervalInput = numberField("250")
+        root.addView(intervalInput, matchWidth())
+        root.addView(TextView(this).apply {
+            text = "Cantidad de clics (0 = continuo)"
+            setTextColor(0xFFFFFFFF.toInt())
+        }, matchWidth())
+        clicksInput = numberField("0")
+        root.addView(clicksInput, matchWidth())
         root.addView(Button(this).apply {
             text = "INICIAR"
-            setOnClickListener {
-                val service = EnfasisAccessibilityService.instance
-                if (service == null) {
-                    Toast.makeText(this@MainActivity, "Activa primero la accesibilidad.", Toast.LENGTH_LONG).show()
-                } else {
-                    val x = xInput.text.toString().toFloatOrNull()
-                    val y = yInput.text.toString().toFloatOrNull()
-                    if (x == null || y == null) {
-                        Toast.makeText(this@MainActivity, "Introduce coordenadas X e Y válidas.", Toast.LENGTH_SHORT).show()
-                    } else {
-                        service.tap(x, y) { ok ->
-                            runOnUiThread {
-                                Toast.makeText(this@MainActivity, if (ok) "Toque enviado." else "No se pudo completar el toque.", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                }
-            }
+            setOnClickListener { startClicking() }
         }, matchWidth())
         root.addView(Button(this).apply {
             text = "DETENER"
-            setOnClickListener { Toast.makeText(this@MainActivity, "No hay una secuencia activa.", Toast.LENGTH_SHORT).show() }
+            setOnClickListener { stopClicking("Detenido por el usuario.") }
         }, matchWidth())
         root.addView(Button(this).apply {
             text = "COORDENADAS"
@@ -84,16 +92,10 @@ class MainActivity : Activity() {
             visibility = View.VISIBLE
             setPadding(0, 12, 0, 12)
         }
-        xInput = EditText(this).apply {
-            hint = "Coordenada X"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setTextColor(0xFFFFFFFF.toInt())
-        }
-        yInput = EditText(this).apply {
-            hint = "Coordenada Y"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setTextColor(0xFFFFFFFF.toInt())
-        }
+        xInput = numberField("")
+        xInput.hint = "Coordenada X (px)"
+        yInput = numberField("")
+        yInput.hint = "Coordenada Y (px)"
         coordinatePanel.addView(xInput, matchWidth())
         coordinatePanel.addView(yInput, matchWidth())
         root.addView(coordinatePanel, matchWidth())
@@ -107,18 +109,97 @@ class MainActivity : Activity() {
                 }
             }
         }, matchWidth())
-        setContentView(root)
+        setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun numberField(value: String): EditText = EditText(this).apply {
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        setText(value)
+        setTextColor(0xFFFFFFFF.toInt())
+        setHintTextColor(0xFFAAAAAA.toInt())
+    }
+
+    private fun startClicking() {
+        if (running) return
+        if (EnfasisAccessibilityService.instance == null) {
+            Toast.makeText(this, "Activa primero el servicio de accesibilidad.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val x = xInput.text.toString().toFloatOrNull()
+        val y = yInput.text.toString().toFloatOrNull()
+        val interval = intervalInput.text.toString().toLongOrNull()
+        val count = clicksInput.text.toString().toIntOrNull()
+        if (x == null || y == null || interval == null || count == null ||
+            x < 0f || y < 0f || interval < 50L || interval > 60000L || count < 0) {
+            Toast.makeText(this, "Revisa X/Y, intervalo (50–60000 ms) y cantidad (0 o más).", Toast.LENGTH_LONG).show()
+            return
+        }
+        targetX = x
+        targetY = y
+        intervalMs = interval
+        targetClicks = count
+        completedClicks = 0
+        running = true
+        refreshStatus()
+        performNextClick()
+    }
+
+    private fun performNextClick() {
+        if (!running) return
+        val service = EnfasisAccessibilityService.instance
+        if (service == null) {
+            stopClicking("Servicio de accesibilidad desconectado.")
+            return
+        }
+        if (targetClicks > 0 && completedClicks >= targetClicks) {
+            stopClicking("Secuencia completada.")
+            return
+        }
+        service.tap(targetX, targetY) { success ->
+            runOnUiThread {
+                if (!running) return@runOnUiThread
+                if (!success) {
+                    stopClicking("Android canceló el gesto.")
+                    return@runOnUiThread
+                }
+                completedClicks++
+                refreshStatus()
+                if (targetClicks > 0 && completedClicks >= targetClicks) {
+                    stopClicking("Secuencia completada.")
+                } else {
+                    handler.postDelayed(clickTask, intervalMs)
+                }
+            }
+        }
+    }
+
+    private fun stopClicking(message: String) {
+        handler.removeCallbacks(clickTask)
+        val wasRunning = running
+        running = false
+        refreshStatus()
+        if (wasRunning) Toast.makeText(this, "$message Clics: $completedClicks", Toast.LENGTH_SHORT).show()
     }
 
     private fun refreshStatus() {
         val enabled = EnfasisAccessibilityService.instance != null
         val overlay = Settings.canDrawOverlays(this)
-        status.text = "Accesibilidad: ${if (enabled) "ACTIVA" else "PENDIENTE"}\nVentana flotante: ${if (overlay) "PERMITIDA" else "PENDIENTE"}"
+        status.text = "Accesibilidad: ${if (enabled) "ACTIVA" else "PENDIENTE"}\n" +
+            "Ventana flotante: ${if (overlay) "PERMITIDA" else "PENDIENTE"}\n" +
+            "Estado: ${if (running) "EJECUTANDO" else "DETENIDO"} | Clics: $completedClicks"
     }
+
     override fun onResume() {
         super.onResume()
         if (::status.isInitialized) refreshStatus()
     }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        running = false
+        super.onDestroy()
+    }
+
     private fun matchWidth() = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT
