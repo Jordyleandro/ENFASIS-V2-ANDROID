@@ -1,0 +1,122 @@
+package com.enfasis.v2
+
+import android.app.Service
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.os.IBinder
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+
+class FloatingPanelService : Service() {
+    private lateinit var windowManager: WindowManager
+    private var panel: View? = null
+    private lateinit var params: WindowManager.LayoutParams
+
+    override fun onCreate() {
+        super.onCreate()
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Concede el permiso de ventana flotante.", Toast.LENGTH_LONG).show()
+            stopSelf()
+            return
+        }
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        buildPanel()
+    }
+
+    private fun buildPanel() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(12, 10, 12, 10)
+            setBackgroundColor(0xEE182235.toInt())
+        }
+        val header = TextView(this).apply {
+            text = "ENFASIS V2  ⋮  MOVER"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setPadding(8, 8, 8, 12)
+        }
+        root.addView(header)
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        controls.addView(Button(this).apply {
+            text = "INICIAR"
+            setOnClickListener {
+                val ok = ClickEngine.start(this@FloatingPanelService)
+                Toast.makeText(this@FloatingPanelService,
+                    if (ok) "Secuencia iniciada" else "Configura X/Y y activa Accesibilidad",
+                    Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(Button(this).apply {
+            text = "DETENER"
+            setOnClickListener { ClickEngine.stop() }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(Button(this).apply {
+            text = "COORD."
+            setOnClickListener {
+                val intent = Intent(this@FloatingPanelService, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .putExtra("show_coordinates", true)
+                startActivity(intent)
+            }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(controls)
+        root.addView(Button(this).apply {
+            text = "CERRAR PANEL"
+            setOnClickListener { stopSelf() }
+        })
+        params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 16
+            y = 180
+        }
+        header.setOnTouchListener(object : View.OnTouchListener {
+            private var startX = 0
+            private var startY = 0
+            private var touchX = 0f
+            private var touchY = 0f
+            override fun onTouch(v: View, event: MotionEvent): Boolean {
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        startX = params.x
+                        startY = params.y
+                        touchX = event.rawX
+                        touchY = event.rawY
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        params.x = startX + (event.rawX - touchX).toInt()
+                        params.y = startY + (event.rawY - touchY).toInt()
+                        windowManager.updateViewLayout(root, params)
+                        return true
+                    }
+                }
+                return false
+            }
+        })
+        panel = root
+        windowManager.addView(root, params)
+    }
+
+    override fun onDestroy() {
+        ClickEngine.stop()
+        panel?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }
+        panel = null
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}
