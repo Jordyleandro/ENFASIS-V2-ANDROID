@@ -24,27 +24,30 @@ La inspección de cadenas del ejecutable confirma referencias a:
 
 La inspección de cadenas no revela por sí sola la lógica exacta de cada control. Se debe verificar el comportamiento antes de afirmar que una equivalencia Android es idéntica.
 
-## Implementado en la base Android actual
+## Implementado en la base Android
 
 - Pantalla Kotlin nativa.
 - Servicio de accesibilidad para gestos.
 - Botones INICIAR, DETENER y COORDENADAS.
 - Campos de coordenadas X/Y.
-- Campo de intervalo entre clics (50 a 60000 ms).
-- Campo de cantidad de clics; 0 significa ejecución continua.
+- Intervalo configurable entre 50 y 60000 ms.
+- Cantidad de clics; 0 significa ejecución continua.
 - Contador de clics y estado de ejecución.
-- Solicitud de permisos de accesibilidad y ventana flotante.
+- Panel flotante arrastrable con INICIAR, DETENER, acceso a COORDENADAS y cierre.
+- Permisos de accesibilidad y ventana flotante.
+- Guardado y recuperación de los últimos ajustes.
+- Ocho perfiles CONFIG[1] a CONFIG[8], con botones separados para guardar y cargar.
+- Un único motor de clics compartido por la pantalla principal y el panel flotante.
 - Compilación automatizada mediante GitHub Actions.
 
-## Pendiente
+## Pendiente de adaptación y pruebas
 
-- Panel flotante real y controles para manejarlo sobre otras aplicaciones.
 - Pausa configurable y validación de su semántica frente al EXE.
 - Funciones Ping y Clicks + Ping.
 - Delay y dispersión, después de verificar su comportamiento.
-- Guardar/cargar los ocho perfiles.
 - Revisar qué funciones de Windows tienen equivalencia posible en Android.
+- Pruebas de funcionamiento real en el teléfono y mejoras del panel flotante.
 
 Las prioridades de procesos y el launcher incrustado de Windows no se pueden trasladar literalmente. No se implementarán funciones destinadas a ocultar automatización o evadir sistemas de detección.
 
-**Estado:** la compilación de la estructura inicial fue exitosa. La nueva secuencia de clics está en proceso de compilación y todavía requiere pruebas reales en el teléfono. Una compilación verde no equivale a una aplicación completa.
+**Estado:** la compilación de la estructura y del panel flotante fue exitosa. Los cambios más recientes de motor compartido y perfiles están en proceso de compilación y todavía requieren pruebas reales en el teléfono. Una compilación verde no equivale a una aplicación completa.
