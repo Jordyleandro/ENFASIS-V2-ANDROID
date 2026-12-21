@@ -179,7 +179,7 @@ class MainActivity : Activity() {
             }
         }, matchWidth())
         root.addView(TextView(this).apply {
-            text = "CONFIGS — 8 PERFILES"
+            text = "CONFIGS — 2 PERFILES"
             textSize = 18f
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(0, 18, 0, 6)
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
     }
 
     private fun addProfileControls(root: LinearLayout) {
-        for (index in 1..8) {
+        for (index in 1..2) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(Button(this).apply {
                 text = "CARGAR $index"
