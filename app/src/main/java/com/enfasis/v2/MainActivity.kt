@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildScreen()
+        if (intent.getBooleanExtra("show_coordinates", false)) coordinatePanel.visibility = View.VISIBLE
         refreshStatus()
     }
 
@@ -100,6 +101,19 @@ class MainActivity : Activity() {
         coordinatePanel.addView(yInput, matchWidth())
         root.addView(coordinatePanel, matchWidth())
         root.addView(Button(this).apply {
+            text = "ABRIR PANEL FLOTANTE"
+            setOnClickListener {
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    Toast.makeText(this@MainActivity, "Primero concede el permiso de ventana flotante.", Toast.LENGTH_LONG).show()
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                } else {
+                    saveOverlayConfiguration()
+                    startService(Intent(this@MainActivity, FloatingPanelService::class.java))
+                    Toast.makeText(this@MainActivity, "Panel flotante abierto.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }, matchWidth())
+        root.addView(Button(this).apply {
             text = "PERMISO DE VENTANA FLOTANTE"
             setOnClickListener {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
@@ -110,6 +124,20 @@ class MainActivity : Activity() {
             }
         }, matchWidth())
         setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    private fun saveOverlayConfiguration() {
+        val x = xInput.text.toString().toFloatOrNull()
+        val y = yInput.text.toString().toFloatOrNull()
+        val interval = intervalInput.text.toString().toLongOrNull()
+        val count = clicksInput.text.toString().toIntOrNull()
+        if (x == null || y == null || interval == null || count == null || x < 0f || y < 0f || interval !in 50L..60000L || count < 0) {
+            Toast.makeText(this, "Completa X/Y, intervalo y cantidad antes de abrir el panel.", Toast.LENGTH_LONG).show()
+            return
+        }
+        getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
+            .putFloat("x", x).putFloat("y", y)
+            .putLong("interval", interval).putInt("count", count).apply()
     }
 
     private fun numberField(value: String): EditText = EditText(this).apply {
@@ -136,6 +164,9 @@ class MainActivity : Activity() {
         }
         targetX = x
         targetY = y
+        getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
+            .putFloat("x", x).putFloat("y", y)
+            .putLong("interval", interval).putInt("count", count).apply()
         intervalMs = interval
         targetClicks = count
         completedClicks = 0
