@@ -23,10 +23,8 @@ class EnfasisConfigWindowService : Service() {
     private lateinit var wm: WindowManager
     private var panel: FrameLayout? = null
     private var bubble: View? = null
-    private var coordinateMarker: View? = null
-    private var coordinateToolbar: View? = null
-    private var coordinateMarkerParams: WindowManager.LayoutParams? = null
-    private var coordinateToolbarParams: WindowManager.LayoutParams? = null
+    private var pickerMarker: View? = null
+    private var pickerToolbar: View? = null
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var status: TextView
     private lateinit var pauseButton: Button
@@ -128,9 +126,7 @@ class EnfasisConfigWindowService : Service() {
             ClickEngine.stop()
             refreshStatus()
         })
-        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") {
-            showCoordinatePicker()
-        })
+        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") { showCoordinatePicker() })
         fields.addView(makeButton("CARGAR CONFIG[1]") { loadProfile(1) })
         fields.addView(makeButton("GUARDAR CONFIG[1]") { saveProfile(1) })
         fields.addView(makeButton("CARGAR CONFIG[2]") { loadProfile(2) })
@@ -372,9 +368,7 @@ class EnfasisConfigWindowService : Service() {
         pauseButton = makeButton("PAUSAR") { ClickEngine.togglePause(); refreshStatus() }
         fields.addView(pauseButton)
         fields.addView(makeButton("DETENER") { ClickEngine.stop(); refreshStatus() })
-        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") {
-            showCoordinatePicker()
-        })
+        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") { showCoordinatePicker() })
         fields.addView(makeButton("CARGAR CONFIG[1]") { loadProfile(1) })
         fields.addView(makeButton("GUARDAR CONFIG[1]") { saveProfile(1) })
         fields.addView(makeButton("CARGAR CONFIG[2]") { loadProfile(2) })
@@ -387,294 +381,6 @@ class EnfasisConfigWindowService : Service() {
         resize.setOnTouchListener(makeResizeListener(root))
         refreshStatus()
         return root
-    }
-
-    private fun showCoordinatePicker() {
-        if (coordinateMarker != null) return
-        panel?.visibility = View.GONE
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
-        val dm = resources.displayMetrics
-        val markerSize = dp(54)
-        val marker = TextView(this).apply {
-            text = "✚"
-            textSize = 32f
-            gravity = Gravity.CENTER
-            setTextColor(Color.YELLOW)
-            setBackgroundColor(0xAA26364D.toInt())
-            elevation = dp(8).toFloat()
-            contentDescription = "Arrastra esta mira al punto donde quieres hacer clic"
-        }
-        val markerLp = WindowManager.LayoutParams(
-            markerSize, markerSize, type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = (resources.displayMetrics.widthPixels / 2) - markerSize / 2
-            y = (resources.displayMetrics.heightPixels / 2) - markerSize / 2
-        }
-        marker.setOnTouchListener(object : View.OnTouchListener {
-            private var downRawX = 0f
-            private var downRawY = 0f
-            private var startX = 0
-            private var startY = 0
-            override fun onTouch(v: View, event: MotionEvent): Boolean {
-                when (event.action) {
-                    MotionEvent.ACTION_DOWN -> {
-                        downRawX = event.rawX
-                        downRawY = event.rawY
-                        startX = markerLp.x
-                        startY = markerLp.y
-                        return true
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val maxX = (resources.displayMetrics.widthPixels - markerSize).coerceAtLeast(0)
-                        val maxY = (resources.displayMetrics.heightPixels - markerSize).coerceAtLeast(0)
-                        markerLp.x = (startX + event.rawX - downRawX).toInt().coerceIn(0, maxX)
-                        markerLp.y = (startY + event.rawY - downRawY).toInt().coerceIn(0, maxY)
-                        try { wm.updateViewLayout(marker, markerLp) } catch (_: Exception) { }
-                        return true
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
-                }
-                return true
-            }
-        })
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(6), dp(4), dp(6), dp(4))
-            setBackgroundColor(0xEE26364D.toInt())
-        }
-        toolbar.addView(makeButton("GUARDAR PUNTO") {
-            val px = (markerLp.x + markerSize / 2).toFloat()
-            val py = (markerLp.y + markerSize / 2).toFloat()
-            xField.setText(px.toInt().toString())
-            yField.setText(py.toInt().toString())
-            getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
-                .putFloat("x", px).putFloat("y", py).apply()
-            closeCoordinatePicker()
-            Toast.makeText(this, "Punto guardado: X=${'
-        val p = getSharedPreferences("enfasis_config", MODE_PRIVATE)
-        xField.setText(p.getFloat("x", 0f).toString())
-        yField.setText(p.getFloat("y", 0f).toString())
-        intervalField.setText(p.getLong("interval", 250L).toString())
-        delayField.setText(p.getLong("delay_ms", 0L).toString())
-        clicksField.setText(p.getInt("count", 0).toString())
-        autoEveryField.setText(p.getInt("auto_pause_every", 0).toString())
-        autoDurationField.setText(p.getLong("auto_pause_duration", 0L).toString())
-    }
-
-    private fun saveCurrent(): Boolean {
-        val x = xField.text.toString().toFloatOrNull()
-        val y = yField.text.toString().toFloatOrNull()
-        val interval = intervalField.text.toString().toLongOrNull()
-        val delay = delayField.text.toString().toLongOrNull()
-        val count = clicksField.text.toString().toIntOrNull()
-        val every = autoEveryField.text.toString().toIntOrNull()
-        val duration = autoDurationField.text.toString().toLongOrNull()
-        val dm = resources.displayMetrics
-        if (x == null || y == null || interval == null || delay == null || count == null ||
-            every == null || duration == null || !x.isFinite() || !y.isFinite() ||
-            x < 0f || y < 0f || x >= dm.widthPixels || y >= dm.heightPixels ||
-            interval !in 50L..60000L || delay !in 0L..60000L || count < 0 ||
-            every < 0 || duration !in 0L..600000L || (every > 0 && duration < 1000L)) {
-            Toast.makeText(this, "Revisa coordenadas y valores.", Toast.LENGTH_LONG).show()
-            return false
-        }
-        getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
-            .putFloat("x", x).putFloat("y", y)
-            .putLong("interval", interval).putLong("delay_ms", delay)
-            .putInt("count", count).putInt("auto_pause_every", every)
-            .putLong("auto_pause_duration", duration).apply()
-        Toast.makeText(this, "Ajustes guardados", Toast.LENGTH_SHORT).show()
-        return true
-    }
-
-    private fun saveProfile(index: Int) {
-        if (!saveCurrent()) return
-        val p = getSharedPreferences("enfasis_config", MODE_PRIVATE)
-        getSharedPreferences("enfasis_profiles", MODE_PRIVATE).edit()
-            .putFloat("x_$index", p.getFloat("x", 0f))
-            .putFloat("y_$index", p.getFloat("y", 0f))
-            .putLong("interval_$index", p.getLong("interval", 250L))
-            .putLong("delay_ms_$index", p.getLong("delay_ms", 0L))
-            .putInt("count_$index", p.getInt("count", 0))
-            .putInt("auto_pause_every_$index", p.getInt("auto_pause_every", 0))
-            .putLong("auto_pause_duration_$index", p.getLong("auto_pause_duration", 0L))
-            .putBoolean("saved_$index", true).apply()
-        Toast.makeText(this, "CONFIG[$index] guardada.", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun loadProfile(index: Int) {
-        val p = getSharedPreferences("enfasis_profiles", MODE_PRIVATE)
-        if (!p.getBoolean("saved_$index", false)) {
-            Toast.makeText(this, "CONFIG[$index] todavía no está guardada.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        xField.setText(p.getFloat("x_$index", 0f).toString())
-        yField.setText(p.getFloat("y_$index", 0f).toString())
-        intervalField.setText(p.getLong("interval_$index", 250L).toString())
-        delayField.setText(p.getLong("delay_ms_$index", 0L).toString())
-        clicksField.setText(p.getInt("count_$index", 0).toString())
-        autoEveryField.setText(p.getInt("auto_pause_every_$index", 0).toString())
-        autoDurationField.setText(p.getLong("auto_pause_duration_$index", 0L).toString())
-        saveCurrent()
-    }
-
-    private fun refreshStatus() {
-        if (!::status.isInitialized) return
-        val state = when {
-            ClickEngine.paused -> "PAUSADO"
-            ClickEngine.running -> "EJECUTANDO"
-            else -> "DETENIDO"
-        }
-        status.text = "$state  |  CLICS: ${ClickEngine.completedClicks}"
-        if (::pauseButton.isInitialized) {
-            pauseButton.text = if (ClickEngine.paused) "REANUDAR" else "PAUSAR"
-            pauseButton.isEnabled = ClickEngine.running
-        }
-    }
-
-    override fun onDestroy() {
-        ClickEngine.setUpdateListener("config_window", null)
-        panel?.let { if (it.isAttachedToWindow) wm.removeView(it) }
-        bubble?.let { if (it.isAttachedToWindow) wm.removeView(it) }
-        coordinateMarker?.let { if (it.isAttachedToWindow) wm.removeView(it) }
-        coordinateToolbar?.let { if (it.isAttachedToWindow) wm.removeView(it) }
-        panel = null
-        bubble = null
-        coordinateMarker = null
-        coordinateToolbar = null
-        super.onDestroy()
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
-}}{px.toInt()}  Y=${'
-        val p = getSharedPreferences("enfasis_config", MODE_PRIVATE)
-        xField.setText(p.getFloat("x", 0f).toString())
-        yField.setText(p.getFloat("y", 0f).toString())
-        intervalField.setText(p.getLong("interval", 250L).toString())
-        delayField.setText(p.getLong("delay_ms", 0L).toString())
-        clicksField.setText(p.getInt("count", 0).toString())
-        autoEveryField.setText(p.getInt("auto_pause_every", 0).toString())
-        autoDurationField.setText(p.getLong("auto_pause_duration", 0L).toString())
-    }
-
-    private fun saveCurrent(): Boolean {
-        val x = xField.text.toString().toFloatOrNull()
-        val y = yField.text.toString().toFloatOrNull()
-        val interval = intervalField.text.toString().toLongOrNull()
-        val delay = delayField.text.toString().toLongOrNull()
-        val count = clicksField.text.toString().toIntOrNull()
-        val every = autoEveryField.text.toString().toIntOrNull()
-        val duration = autoDurationField.text.toString().toLongOrNull()
-        val dm = resources.displayMetrics
-        if (x == null || y == null || interval == null || delay == null || count == null ||
-            every == null || duration == null || !x.isFinite() || !y.isFinite() ||
-            x < 0f || y < 0f || x >= dm.widthPixels || y >= dm.heightPixels ||
-            interval !in 50L..60000L || delay !in 0L..60000L || count < 0 ||
-            every < 0 || duration !in 0L..600000L || (every > 0 && duration < 1000L)) {
-            Toast.makeText(this, "Revisa coordenadas y valores.", Toast.LENGTH_LONG).show()
-            return false
-        }
-        getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
-            .putFloat("x", x).putFloat("y", y)
-            .putLong("interval", interval).putLong("delay_ms", delay)
-            .putInt("count", count).putInt("auto_pause_every", every)
-            .putLong("auto_pause_duration", duration).apply()
-        Toast.makeText(this, "Ajustes guardados", Toast.LENGTH_SHORT).show()
-        return true
-    }
-
-    private fun saveProfile(index: Int) {
-        if (!saveCurrent()) return
-        val p = getSharedPreferences("enfasis_config", MODE_PRIVATE)
-        getSharedPreferences("enfasis_profiles", MODE_PRIVATE).edit()
-            .putFloat("x_$index", p.getFloat("x", 0f))
-            .putFloat("y_$index", p.getFloat("y", 0f))
-            .putLong("interval_$index", p.getLong("interval", 250L))
-            .putLong("delay_ms_$index", p.getLong("delay_ms", 0L))
-            .putInt("count_$index", p.getInt("count", 0))
-            .putInt("auto_pause_every_$index", p.getInt("auto_pause_every", 0))
-            .putLong("auto_pause_duration_$index", p.getLong("auto_pause_duration", 0L))
-            .putBoolean("saved_$index", true).apply()
-        Toast.makeText(this, "CONFIG[$index] guardada.", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun loadProfile(index: Int) {
-        val p = getSharedPreferences("enfasis_profiles", MODE_PRIVATE)
-        if (!p.getBoolean("saved_$index", false)) {
-            Toast.makeText(this, "CONFIG[$index] todavía no está guardada.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        xField.setText(p.getFloat("x_$index", 0f).toString())
-        yField.setText(p.getFloat("y_$index", 0f).toString())
-        intervalField.setText(p.getLong("interval_$index", 250L).toString())
-        delayField.setText(p.getLong("delay_ms_$index", 0L).toString())
-        clicksField.setText(p.getInt("count_$index", 0).toString())
-        autoEveryField.setText(p.getInt("auto_pause_every_$index", 0).toString())
-        autoDurationField.setText(p.getLong("auto_pause_duration_$index", 0L).toString())
-        saveCurrent()
-    }
-
-    private fun refreshStatus() {
-        if (!::status.isInitialized) return
-        val state = when {
-            ClickEngine.paused -> "PAUSADO"
-            ClickEngine.running -> "EJECUTANDO"
-            else -> "DETENIDO"
-        }
-        status.text = "$state  |  CLICS: ${ClickEngine.completedClicks}"
-        if (::pauseButton.isInitialized) {
-            pauseButton.text = if (ClickEngine.paused) "REANUDAR" else "PAUSAR"
-            pauseButton.isEnabled = ClickEngine.running
-        }
-    }
-
-    override fun onDestroy() {
-        ClickEngine.setUpdateListener("config_window", null)
-        panel?.let { if (it.isAttachedToWindow) wm.removeView(it) }
-        bubble?.let { if (it.isAttachedToWindow) wm.removeView(it) }
-        panel = null
-        bubble = null
-        super.onDestroy()
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
-}}{py.toInt()}", Toast.LENGTH_LONG).show()
-        }, LinearLayout.LayoutParams(dp(150), dp(52)))
-        toolbar.addView(makeButton("CANCELAR") { closeCoordinatePicker() }, LinearLayout.LayoutParams(dp(120), dp(52)))
-        val toolbarLp = WindowManager.LayoutParams(
-            dp(280), dp(60), type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = dp(30)
-        }
-        coordinateMarker = marker
-        coordinateToolbar = toolbar
-        coordinateMarkerParams = markerLp
-        coordinateToolbarParams = toolbarLp
-        try {
-            wm.addView(marker, markerLp)
-            wm.addView(toolbar, toolbarLp)
-        } catch (e: Exception) {
-            closeCoordinatePicker()
-            Toast.makeText(this, "No se pudo abrir el selector. Revisa el permiso de ventana flotante.", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun closeCoordinatePicker() {
-        coordinateMarker?.let { try { wm.removeView(it) } catch (_: Exception) { } }
-        coordinateToolbar?.let { try { wm.removeView(it) } catch (_: Exception) { } }
-        coordinateMarker = null
-        coordinateToolbar = null
-        coordinateMarkerParams = null
-        coordinateToolbarParams = null
-        panel?.visibility = View.VISIBLE
     }
 
     private fun loadCurrent() {
@@ -763,10 +469,86 @@ class EnfasisConfigWindowService : Service() {
         ClickEngine.setUpdateListener("config_window", null)
         panel?.let { if (it.isAttachedToWindow) wm.removeView(it) }
         bubble?.let { if (it.isAttachedToWindow) wm.removeView(it) }
+        pickerMarker?.let { if (it.isAttachedToWindow) wm.removeView(it) }
+        pickerToolbar?.let { if (it.isAttachedToWindow) wm.removeView(it) }
         panel = null
         bubble = null
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun showCoordinatePicker() {
+        if (pickerMarker != null) return
+        panel?.visibility = View.GONE
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+        val size = dp(56)
+        val marker = TextView(this).apply {
+            text = "✚"; textSize = 34f; gravity = Gravity.CENTER
+            setTextColor(Color.YELLOW); setBackgroundColor(0xAA26364D.toInt())
+            elevation = dp(8).toFloat()
+        }
+        val markerParams = WindowManager.LayoutParams(
+            size, size, type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = (resources.displayMetrics.widthPixels - size) / 2
+            y = (resources.displayMetrics.heightPixels - size) / 2
+        }
+        marker.setOnTouchListener(object : View.OnTouchListener {
+            var downX = 0f; var downY = 0f; var startX = 0; var startY = 0
+            override fun onTouch(v: View, event: MotionEvent): Boolean {
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> { downX=event.rawX; downY=event.rawY; startX=markerParams.x; startY=markerParams.y }
+                    MotionEvent.ACTION_MOVE -> {
+                        val maxX=(resources.displayMetrics.widthPixels-size).coerceAtLeast(0)
+                        val maxY=(resources.displayMetrics.heightPixels-size).coerceAtLeast(0)
+                        markerParams.x=(startX+event.rawX-downX).toInt().coerceIn(0,maxX)
+                        markerParams.y=(startY+event.rawY-downY).toInt().coerceIn(0,maxY)
+                        try { wm.updateViewLayout(marker,markerParams) } catch (_:Exception) { }
+                    }
+                }
+                return true
+            }
+        })
+        val toolbar=LinearLayout(this).apply {
+            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER
+            setBackgroundColor(0xEE26364D.toInt()); setPadding(dp(4),dp(4),dp(4),dp(4))
+        }
+        val save=Button(this).apply {
+            text="GUARDAR PUNTO"
+            setOnClickListener {
+                val x=markerParams.x+size/2; val y=markerParams.y+size/2
+                xField.setText(x.toString()); yField.setText(y.toString())
+                getSharedPreferences("enfasis_config",MODE_PRIVATE).edit()
+                    .putFloat("x",x.toFloat()).putFloat("y",y.toFloat()).apply()
+                closeCoordinatePicker()
+                Toast.makeText(this@EnfasisConfigWindowService,"Punto guardado: X=$x Y=$y",Toast.LENGTH_LONG).show()
+            }
+        }
+        val cancel=Button(this).apply { text="CANCELAR"; setOnClickListener { closeCoordinatePicker() } }
+        toolbar.addView(save,LinearLayout.LayoutParams(dp(150),dp(52)))
+        toolbar.addView(cancel,LinearLayout.LayoutParams(dp(120),dp(52)))
+        val toolbarParams=WindowManager.LayoutParams(
+            dp(280),dp(60),type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity=Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y=dp(24) }
+        pickerMarker=marker; pickerToolbar=toolbar
+        try { wm.addView(marker,markerParams); wm.addView(toolbar,toolbarParams) }
+        catch (_:Exception) {
+            closeCoordinatePicker()
+            Toast.makeText(this,"No se pudo abrir el selector. Revisa el permiso de ventana flotante.",Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun closeCoordinatePicker() {
+        pickerMarker?.let { try { wm.removeView(it) } catch (_:Exception) { } }
+        pickerToolbar?.let { try { wm.removeView(it) } catch (_:Exception) { } }
+        pickerMarker=null; pickerToolbar=null; panel?.visibility=View.VISIBLE
+    }
+
 }
