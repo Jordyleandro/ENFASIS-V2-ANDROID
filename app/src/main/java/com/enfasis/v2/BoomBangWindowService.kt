@@ -49,8 +49,8 @@ class BoomBangWindowService : Service() {
         val metrics = resources.displayMetrics
         val screenWidth = metrics.widthPixels
         val screenHeight = metrics.heightPixels
-        savedWidth = (screenWidth * 0.92f).toInt().coerceAtLeast(320)
-        savedHeight = (screenHeight * 0.72f).toInt().coerceAtLeast(420)
+        savedWidth = (screenWidth * 0.72f).toInt().coerceAtLeast(280)
+        savedHeight = (screenHeight * 0.58f).toInt().coerceAtLeast(320)
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
