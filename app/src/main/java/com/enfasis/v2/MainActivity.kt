@@ -117,6 +117,13 @@ class MainActivity : Activity() {
                 }
             }
         }, matchWidth())
+        root.addView(TextView(this).apply {
+            text = "CONFIGS — 8 PERFILES"
+            textSize = 18f
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(0, 18, 0, 6)
+        }, matchWidth())
+        addProfileControls(root)
         root.addView(Button(this).apply {
             text = "PERMISO DE VENTANA FLOTANTE"
             setOnClickListener {
@@ -154,6 +161,54 @@ class MainActivity : Activity() {
             .putFloat("x", x).putFloat("y", y)
             .putLong("interval", interval).putInt("count", count).apply()
         return true
+    }
+
+
+    private fun addProfileControls(root: LinearLayout) {
+        val profiles = getSharedPreferences("enfasis_profiles", MODE_PRIVATE)
+        for (index in 1..8) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(Button(this).apply {
+                text = "CARGAR $index"
+                setOnClickListener { loadProfile(index) }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(Button(this).apply {
+                text = "GUARDAR $index"
+                setOnClickListener { saveProfile(index) }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            root.addView(row, matchWidth())
+        }
+    }
+
+    private fun saveProfile(index: Int) {
+        if (!saveConfiguration()) return
+        val prefs = getSharedPreferences("enfasis_config", MODE_PRIVATE)
+        getSharedPreferences("enfasis_profiles", MODE_PRIVATE).edit()
+            .putFloat("x_$index", prefs.getFloat("x", -1f))
+            .putFloat("y_$index", prefs.getFloat("y", -1f))
+            .putLong("interval_$index", prefs.getLong("interval", 250L))
+            .putInt("count_$index", prefs.getInt("count", 0))
+            .putBoolean("saved_$index", true)
+            .apply()
+        Toast.makeText(this, "CONFIG[$index] guardada.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun loadProfile(index: Int) {
+        val profiles = getSharedPreferences("enfasis_profiles", MODE_PRIVATE)
+        if (!profiles.getBoolean("saved_$index", false)) {
+            Toast.makeText(this, "CONFIG[$index] todavía no está guardada.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val x = profiles.getFloat("x_$index", -1f)
+        val y = profiles.getFloat("y_$index", -1f)
+        val interval = profiles.getLong("interval_$index", 250L)
+        val count = profiles.getInt("count_$index", 0)
+        xInput.setText(x.toString())
+        yInput.setText(y.toString())
+        intervalInput.setText(interval.toString())
+        clicksInput.setText(count.toString())
+        saveConfiguration()
+        Toast.makeText(this, "CONFIG[$index] cargada.", Toast.LENGTH_SHORT).show()
     }
 
     private fun numberField(value: String): EditText = EditText(this).apply {
