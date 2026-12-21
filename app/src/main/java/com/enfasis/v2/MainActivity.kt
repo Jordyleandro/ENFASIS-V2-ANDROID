@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var xInput: EditText
     private lateinit var yInput: EditText
     private lateinit var intervalInput: EditText
+    private lateinit var delayInput: EditText
     private lateinit var clicksInput: EditText
     private lateinit var autoPauseEveryInput: EditText
     private lateinit var autoPauseDurationInput: EditText
@@ -100,6 +101,12 @@ class MainActivity : Activity() {
         }, matchWidth())
         intervalInput = numberField("250")
         root.addView(intervalInput, matchWidth())
+        root.addView(TextView(this).apply {
+            text = "Delay adicional entre clics (ms, 0 = desactivado)"
+            setTextColor(0xFFFFFFFF.toInt())
+        }, matchWidth())
+        delayInput = numberField("0")
+        root.addView(delayInput, matchWidth())
         root.addView(TextView(this).apply {
             text = "Cantidad de clics (0 = continuo)"
             setTextColor(0xFFFFFFFF.toInt())
@@ -205,6 +212,7 @@ class MainActivity : Activity() {
         if (x >= 0f) xInput.setText(x.toString())
         if (y >= 0f) yInput.setText(y.toString())
         intervalInput.setText(prefs.getLong("interval", 250L).toString())
+        delayInput.setText(prefs.getLong("delay_ms", 0L).toString())
         clicksInput.setText(prefs.getInt("count", 0).toString())
         autoPauseEveryInput.setText(prefs.getInt("auto_pause_every", 0).toString())
         autoPauseDurationInput.setText(prefs.getLong("auto_pause_duration", 0L).toString())
@@ -214,6 +222,7 @@ class MainActivity : Activity() {
         val x = xInput.text.toString().toFloatOrNull()
         val y = yInput.text.toString().toFloatOrNull()
         val interval = intervalInput.text.toString().toLongOrNull()
+        val delay = delayInput.text.toString().toLongOrNull()
         val count = clicksInput.text.toString().toIntOrNull()
         val pauseEvery = autoPauseEveryInput.text.toString().toIntOrNull()
         val pauseDuration = autoPauseDurationInput.text.toString().toLongOrNull()
@@ -228,9 +237,9 @@ class MainActivity : Activity() {
             x >= 0f && y >= 0f &&
             x < displayMetrics.widthPixels && y < displayMetrics.heightPixels
 
-        if (!coordinatesValid || interval == null || count == null ||
+        if (!coordinatesValid || interval == null || delay == null || count == null ||
             pauseEvery == null || pauseDuration == null ||
-            interval !in 50L..60000L || count < 0 ||
+            interval !in 50L..60000L || delay !in 0L..60000L || count < 0 ||
             pauseEvery < 0 || pauseDuration !in 0L..600000L ||
             (pauseEvery > 0 && pauseDuration < 1000L)) {
             Toast.makeText(
@@ -242,7 +251,7 @@ class MainActivity : Activity() {
         }
         getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
             .putFloat("x", x).putFloat("y", y)
-            .putLong("interval", interval).putInt("count", count)
+            .putLong("interval", interval).putLong("delay_ms", delay).putInt("count", count)
             .putInt("auto_pause_every", pauseEvery)
             .putLong("auto_pause_duration", pauseDuration).apply()
         return true
@@ -270,6 +279,7 @@ class MainActivity : Activity() {
             .putFloat("x_$index", prefs.getFloat("x", -1f))
             .putFloat("y_$index", prefs.getFloat("y", -1f))
             .putLong("interval_$index", prefs.getLong("interval", 250L))
+            .putLong("delay_ms_$index", prefs.getLong("delay_ms", 0L))
             .putInt("count_$index", prefs.getInt("count", 0))
             .putInt("auto_pause_every_$index", prefs.getInt("auto_pause_every", 0))
             .putLong("auto_pause_duration_$index", prefs.getLong("auto_pause_duration", 0L))
@@ -287,12 +297,14 @@ class MainActivity : Activity() {
         val x = profiles.getFloat("x_$index", -1f)
         val y = profiles.getFloat("y_$index", -1f)
         val interval = profiles.getLong("interval_$index", 250L)
+        val delay = profiles.getLong("delay_ms_$index", 0L)
         val count = profiles.getInt("count_$index", 0)
         val pauseEvery = profiles.getInt("auto_pause_every_$index", 0)
         val pauseDuration = profiles.getLong("auto_pause_duration_$index", 0L)
         xInput.setText(x.toString())
         yInput.setText(y.toString())
         intervalInput.setText(interval.toString())
+        delayInput.setText(delay.toString())
         clicksInput.setText(count.toString())
         autoPauseEveryInput.setText(pauseEvery.toString())
         autoPauseDurationInput.setText(pauseDuration.toString())
