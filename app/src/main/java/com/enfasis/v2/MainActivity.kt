@@ -164,24 +164,13 @@ class MainActivity : Activity() {
             setOnClickListener { if (saveConfiguration()) Toast.makeText(this@MainActivity, "Configuración guardada.", Toast.LENGTH_SHORT).show() }
         }, matchWidth())
         root.addView(Button(this).apply {
-            text = "ABRIR BOOMBANG EN VENTANA"
-            setOnClickListener {
-                if (!Settings.canDrawOverlays(this@MainActivity)) {
-                    Toast.makeText(this@MainActivity, "Concede el permiso de ventana flotante para abrir BoomBang.", Toast.LENGTH_LONG).show()
-                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                } else {
-                    startService(Intent(this@MainActivity, BoomBangWindowService::class.java))
-                }
-            }
-        }, matchWidth())
-        root.addView(Button(this).apply {
-            text = "ABRIR PANEL FLOTANTE"
+            text = "ABRIR PANEL FLOTANTE ENFASIS"
             setOnClickListener {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
                     Toast.makeText(this@MainActivity, "Primero concede el permiso de ventana flotante.", Toast.LENGTH_LONG).show()
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                 } else if (saveConfiguration()) {
-                    startService(Intent(this@MainActivity, FloatingPanelService::class.java))
+                    startService(Intent(this@MainActivity, EnfasisConfigWindowService::class.java))
                     Toast.makeText(this@MainActivity, "Panel flotante abierto.", Toast.LENGTH_SHORT).show()
                 }
             }
