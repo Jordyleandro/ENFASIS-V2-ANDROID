@@ -12,7 +12,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,7 +25,6 @@ class MainActivity : Activity() {
     private lateinit var yInput: EditText
     private lateinit var intervalInput: EditText
     private lateinit var delayInput: EditText
-    private lateinit var paceProtectionInput: CheckBox
     private lateinit var clicksInput: EditText
     private lateinit var autoPauseEveryInput: EditText
     private lateinit var autoPauseDurationInput: EditText
@@ -109,11 +107,6 @@ class MainActivity : Activity() {
         }, matchWidth())
         delayInput = numberField("0")
         root.addView(delayInput, matchWidth())
-        paceProtectionInput = CheckBox(this).apply {
-            text = "PROTECCIÓN DE RITMO (mínimo 500 ms y pausa cada 50 clics)"
-            setTextColor(0xFFFFFFFF.toInt())
-        }
-        root.addView(paceProtectionInput, matchWidth())
         root.addView(TextView(this).apply {
             text = "Cantidad de clics (0 = continuo)"
             setTextColor(0xFFFFFFFF.toInt())
@@ -221,7 +214,6 @@ class MainActivity : Activity() {
         if (y >= 0f) yInput.setText(y.toString())
         intervalInput.setText(prefs.getLong("interval", 250L).toString())
         delayInput.setText(prefs.getLong("delay_ms", 0L).toString())
-        paceProtectionInput.isChecked = prefs.getBoolean("pace_protection", false)
         clicksInput.setText(prefs.getInt("count", 0).toString())
         autoPauseEveryInput.setText(prefs.getInt("auto_pause_every", 0).toString())
         autoPauseDurationInput.setText(prefs.getLong("auto_pause_duration", 0L).toString())
@@ -261,7 +253,7 @@ class MainActivity : Activity() {
         getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
             .putFloat("x", x).putFloat("y", y)
             .putLong("interval", interval).putLong("delay_ms", delay)
-            .putBoolean("pace_protection", paceProtectionInput.isChecked).putInt("count", count)
+            .putInt("count", count)
             .putInt("auto_pause_every", pauseEvery)
             .putLong("auto_pause_duration", pauseDuration).apply()
         return true
@@ -290,7 +282,6 @@ class MainActivity : Activity() {
             .putFloat("y_$index", prefs.getFloat("y", -1f))
             .putLong("interval_$index", prefs.getLong("interval", 250L))
             .putLong("delay_ms_$index", prefs.getLong("delay_ms", 0L))
-            .putBoolean("pace_protection_$index", prefs.getBoolean("pace_protection", false))
             .putInt("count_$index", prefs.getInt("count", 0))
             .putInt("auto_pause_every_$index", prefs.getInt("auto_pause_every", 0))
             .putLong("auto_pause_duration_$index", prefs.getLong("auto_pause_duration", 0L))
@@ -316,7 +307,6 @@ class MainActivity : Activity() {
         yInput.setText(y.toString())
         intervalInput.setText(interval.toString())
         delayInput.setText(delay.toString())
-        paceProtectionInput.isChecked = profiles.getBoolean("pace_protection_$index", false)
         clicksInput.setText(count.toString())
         autoPauseEveryInput.setText(pauseEvery.toString())
         autoPauseDurationInput.setText(pauseDuration.toString())
