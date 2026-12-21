@@ -73,6 +73,7 @@ class FloatingPanelService : Service() {
             text = "CERRAR PANEL"
             setOnClickListener { stopSelf() }
         })
+        val saved = getSharedPreferences("enfasis_panel", MODE_PRIVATE)
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -81,8 +82,8 @@ class FloatingPanelService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 16
-            y = 180
+            x = saved.getInt("x", 16).coerceAtLeast(0)
+            y = saved.getInt("y", 180).coerceAtLeast(0)
         }
         header.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
@@ -99,9 +100,14 @@ class FloatingPanelService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        params.x = startX + (event.rawX - touchX).toInt()
-                        params.y = startY + (event.rawY - touchY).toInt()
+                        params.x = (startX + event.rawX - touchX).toInt().coerceAtLeast(0)
+                        params.y = (startY + event.rawY - touchY).toInt().coerceAtLeast(0)
                         windowManager.updateViewLayout(root, params)
+                        return true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        getSharedPreferences("enfasis_panel", MODE_PRIVATE).edit()
+                            .putInt("x", params.x).putInt("y", params.y).apply()
                         return true
                     }
                 }
