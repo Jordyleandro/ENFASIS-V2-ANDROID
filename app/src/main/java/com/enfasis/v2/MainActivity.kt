@@ -217,11 +217,14 @@ class MainActivity : Activity() {
         val count = clicksInput.text.toString().toIntOrNull()
         val pauseEvery = autoPauseEveryInput.text.toString().toIntOrNull()
         val pauseDuration = autoPauseDurationInput.text.toString().toLongOrNull()
+        if (x == null || y == null) {
+            Toast.makeText(this, "Introduce coordenadas X e Y válidas.", Toast.LENGTH_LONG).show()
+            return false
+        }
         val displayMetrics = DisplayMetrics()
         @Suppress("DEPRECATION")
         (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(displayMetrics)
-        val coordinatesValid = x != null && y != null &&
-            x.isFinite() && y.isFinite() &&
+        val coordinatesValid = x.isFinite() && y.isFinite() &&
             x >= 0f && y >= 0f &&
             x < displayMetrics.widthPixels && y < displayMetrics.heightPixels
 
