@@ -16,16 +16,15 @@ object ClickEngine {
     private var intervalMs = 250L
     private var x = 0f
     private var y = 0f
-    @Volatile private var onUpdate: (() -> Unit)? = null
+    private val updateListeners = linkedMapOf<String, () -> Unit>()
     private val task = Runnable { performNext() }
 
-    fun setUpdateListener(listener: (() -> Unit)?) {
-        onUpdate = listener
+    fun setUpdateListener(owner: String, listener: (() -> Unit)?) {
+        if (listener == null) updateListeners.remove(owner) else updateListeners[owner] = listener
     }
 
-    fun start(context: Context, update: (() -> Unit)? = null): Boolean {
+    fun start(context: Context): Boolean {
         if (running) {
-            if (update != null) onUpdate = update
             return true
         }
         val prefs = context.getSharedPreferences("enfasis_config", Context.MODE_PRIVATE)
@@ -36,7 +35,6 @@ object ClickEngine {
         if (x < 0f || y < 0f || EnfasisAccessibilityService.instance == null) return false
         completedClicks = 0
         paused = false
-        if (update != null) onUpdate = update
         running = true
         notifyUpdate()
         performNext()
@@ -96,6 +94,6 @@ object ClickEngine {
     }
 
     private fun notifyUpdate() {
-        handler.post { onUpdate?.invoke() }
+        handler.post { updateListeners.values.toList().forEach { it.invoke() } }
     }
 }
