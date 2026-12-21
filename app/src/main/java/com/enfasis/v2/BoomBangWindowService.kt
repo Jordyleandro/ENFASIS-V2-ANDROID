@@ -203,7 +203,6 @@ class BoomBangWindowService : Service() {
 
         root = container
         windowManager.addView(container, params)
-        startService(Intent(this, EnfasisConfigWindowService::class.java))
     }
 
     private fun toggleMinimize() {
@@ -257,7 +256,6 @@ class BoomBangWindowService : Service() {
             destroy()
         }
         gameView = null
-        stopService(Intent(this, EnfasisConfigWindowService::class.java))
         root?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }
         root = null
         super.onDestroy()
