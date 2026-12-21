@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var yInput: EditText
     private lateinit var intervalInput: EditText
     private lateinit var clicksInput: EditText
+    private lateinit var pauseButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +80,14 @@ class MainActivity : Activity() {
             text = "INICIAR"
             setOnClickListener { startClicking() }
         }, matchWidth())
+        pauseButton = Button(this).apply {
+            text = "PAUSAR"
+            setOnClickListener {
+                ClickEngine.togglePause()
+                refreshStatus()
+            }
+        }
+        root.addView(pauseButton, matchWidth())
         root.addView(Button(this).apply {
             text = "DETENER"
             setOnClickListener { stopClicking() }
@@ -163,9 +172,7 @@ class MainActivity : Activity() {
         return true
     }
 
-
     private fun addProfileControls(root: LinearLayout) {
-        val profiles = getSharedPreferences("enfasis_profiles", MODE_PRIVATE)
         for (index in 1..8) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(Button(this).apply {
@@ -241,9 +248,18 @@ class MainActivity : Activity() {
         if (!::status.isInitialized) return
         val enabled = EnfasisAccessibilityService.instance != null
         val overlay = Settings.canDrawOverlays(this)
+        val state = when {
+            ClickEngine.paused -> "PAUSADO"
+            ClickEngine.running -> "EJECUTANDO"
+            else -> "DETENIDO"
+        }
         status.text = "Accesibilidad: ${if (enabled) "ACTIVA" else "PENDIENTE"}\n" +
             "Ventana flotante: ${if (overlay) "PERMITIDA" else "PENDIENTE"}\n" +
-            "Estado: ${if (ClickEngine.running) "EJECUTANDO" else "DETENIDO"} | Clics: ${ClickEngine.completedClicks}"
+            "Estado: $state | Clics: ${ClickEngine.completedClicks}"
+        if (::pauseButton.isInitialized) {
+            pauseButton.text = if (ClickEngine.paused) "REANUDAR" else "PAUSAR"
+            pauseButton.isEnabled = ClickEngine.running
+        }
     }
 
     override fun onResume() {
