@@ -49,8 +49,8 @@ class BoomBangWindowService : Service() {
         val metrics = resources.displayMetrics
         val screenWidth = metrics.widthPixels
         val screenHeight = metrics.heightPixels
-        savedWidth = (screenWidth * 0.72f).toInt().coerceAtLeast(280)
-        savedHeight = (screenHeight * 0.58f).toInt().coerceAtLeast(320)
+        savedWidth = (screenWidth * 0.58f).toInt().coerceAtLeast(180)
+        savedHeight = screenHeight
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -138,7 +138,7 @@ class BoomBangWindowService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = ((screenWidth - savedWidth) / 2).coerceAtLeast(0)
+            x = (screenWidth - savedWidth).coerceAtLeast(0)
             y = (screenHeight * 0.08f).toInt()
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
@@ -187,8 +187,8 @@ class BoomBangWindowService : Service() {
                     }
                     MotionEvent.ACTION_MOVE -> {
                         if (!maximized && !minimized) {
-                            params.width = (startWidth + event.rawX - downX).toInt().coerceIn(320, screenWidth)
-                            params.height = (startHeight + event.rawY - downY).toInt().coerceIn(360, screenHeight)
+                            params.width = (startWidth + event.rawX - downX).toInt().coerceIn(180, screenWidth)
+                            params.height = (startHeight + event.rawY - downY).toInt().coerceIn(240, screenHeight)
                             savedWidth = params.width
                             savedHeight = params.height
                             windowManager.updateViewLayout(container, params)
@@ -203,6 +203,7 @@ class BoomBangWindowService : Service() {
 
         root = container
         windowManager.addView(container, params)
+        startService(Intent(this, EnfasisConfigWindowService::class.java))
     }
 
     private fun toggleMinimize() {
@@ -256,6 +257,7 @@ class BoomBangWindowService : Service() {
             destroy()
         }
         gameView = null
+        stopService(Intent(this, EnfasisConfigWindowService::class.java))
         root?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }
         root = null
         super.onDestroy()
