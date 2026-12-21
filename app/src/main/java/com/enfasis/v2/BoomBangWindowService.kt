@@ -139,7 +139,7 @@ class BoomBangWindowService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = (screenWidth - savedWidth).coerceAtLeast(0)
-            y = (screenHeight * 0.08f).toInt()
+            y = 0
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
