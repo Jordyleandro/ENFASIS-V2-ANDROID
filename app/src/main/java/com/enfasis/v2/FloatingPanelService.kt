@@ -21,6 +21,7 @@ class FloatingPanelService : Service() {
     private var panel: View? = null
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var executionStatus: TextView
+    private lateinit var pauseButton: Button
 
     override fun onCreate() {
         super.onCreate()
@@ -69,6 +70,14 @@ class FloatingPanelService : Service() {
                     Toast.LENGTH_SHORT).show()
             }
         }, LinearLayout.LayoutParams(0, -2, 1f))
+        pauseButton = Button(this).apply {
+            text = "PAUSAR"
+            setOnClickListener {
+                ClickEngine.togglePause()
+                updateExecutionStatus()
+            }
+        }
+        controls.addView(pauseButton, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(Button(this).apply {
             text = "DETENER"
             setOnClickListener {
@@ -76,16 +85,17 @@ class FloatingPanelService : Service() {
                 updateExecutionStatus()
             }
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(Button(this).apply {
-            text = "COORD."
+        root.addView(controls)
+
+        root.addView(Button(this).apply {
+            text = "COORDENADAS"
             setOnClickListener {
                 val intent = Intent(this@FloatingPanelService, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra("show_coordinates", true)
                 startActivity(intent)
             }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(controls)
+        })
         root.addView(Button(this).apply {
             text = "CERRAR PANEL"
             setOnClickListener { stopSelf() }
@@ -141,7 +151,16 @@ class FloatingPanelService : Service() {
 
     private fun updateExecutionStatus() {
         if (!::executionStatus.isInitialized) return
-        executionStatus.text = "Estado: ${if (ClickEngine.running) "EJECUTANDO" else "DETENIDO"}  |  Clics: ${ClickEngine.completedClicks}"
+        val state = when {
+            ClickEngine.paused -> "PAUSADO"
+            ClickEngine.running -> "EJECUTANDO"
+            else -> "DETENIDO"
+        }
+        executionStatus.text = "Estado: $state  |  Clics: ${ClickEngine.completedClicks}"
+        if (::pauseButton.isInitialized) {
+            pauseButton.text = if (ClickEngine.paused) "REANUDAR" else "PAUSAR"
+            pauseButton.isEnabled = ClickEngine.running
+        }
     }
 
     override fun onDestroy() {
