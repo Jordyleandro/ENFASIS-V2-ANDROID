@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
@@ -22,6 +24,22 @@ class FloatingPanelService : Service() {
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var executionStatus: TextView
     private lateinit var pauseButton: Button
+    private lateinit var pingStatus: TextView
+    private val pingHandler = Handler(Looper.getMainLooper())
+    private val pingRunnable = object : Runnable {
+        override fun run() {
+            if (panel == null) return
+            PingMonitor.measure { latency ->
+                if (panel == null || !::pingStatus.isInitialized) return@measure
+                pingStatus.text = if (latency != null) {
+                    "Conexión BoomBang (TCP): $latency ms"
+                } else {
+                    "Conexión BoomBang (TCP): sin conexión"
+                }
+            }
+            pingHandler.postDelayed(this, 10000L)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -34,6 +52,8 @@ class FloatingPanelService : Service() {
         buildPanel()
         ClickEngine.setUpdateListener("floating_panel") { updateExecutionStatus() }
         updateExecutionStatus()
+        pingStatus.text = "Conexión BoomBang (TCP): midiendo..."
+        pingRunnable.run()
     }
 
     private fun buildPanel() {
@@ -56,6 +76,14 @@ class FloatingPanelService : Service() {
             setPadding(8, 2, 8, 10)
         }
         root.addView(executionStatus)
+
+        pingStatus = TextView(this).apply {
+            text = "Conexión BoomBang (TCP): midiendo..."
+            textSize = 12f
+            setTextColor(0xFF8FC7FF.toInt())
+            setPadding(8, 0, 8, 10)
+        }
+        root.addView(pingStatus)
 
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(Button(this).apply {
@@ -174,6 +202,7 @@ class FloatingPanelService : Service() {
     }
 
     override fun onDestroy() {
+        pingHandler.removeCallbacks(pingRunnable)
         ClickEngine.setUpdateListener("floating_panel", null)
         ClickEngine.stop()
         panel?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }

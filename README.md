@@ -34,6 +34,7 @@ La inspección de cadenas no revela por sí sola la lógica exacta de cada contr
 - Cantidad de clics; 0 significa ejecución continua.
 - Contador de clics y estado de ejecución.
 - Panel flotante arrastrable con INICIAR, PAUSAR/REANUDAR, DETENER, acceso a COORDENADAS, acceso a BoomBang.TV y cierre.
+- Indicador de conexión TCP a boombang.tv también visible en el panel flotante; es una medición de conexión HTTPS, no el ping interno del juego ni un ajuste automático de clics.
 - Acceso directo para abrir BoomBang.TV en el navegador desde la pantalla principal.
 - Permisos de accesibilidad y ventana flotante.
 - Guardado y recuperación de los últimos ajustes.
