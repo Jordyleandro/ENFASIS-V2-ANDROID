@@ -11,6 +11,7 @@
         </activity>
         <service android:name=".FloatingPanelService" android:exported="false" />
         <service android:name=".BoomBangWindowService" android:exported="false" />
+        <service android:name=".EnfasisConfigWindowService" android:exported="false" />
         <service android:name=".EnfasisAccessibilityService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="ENFASIS V2 - Accesibilidad">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
