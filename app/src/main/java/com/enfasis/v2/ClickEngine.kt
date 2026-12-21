@@ -16,6 +16,7 @@ object ClickEngine {
     private var autoPauseEveryClicks = 0
     private var autoPauseDurationMs = 0L
     private var intervalMs = 250L
+    private var delayMs = 0L
     private var x = 0f
     private var y = 0f
     private val updateListeners = linkedMapOf<String, () -> Unit>()
@@ -40,6 +41,7 @@ object ClickEngine {
         x = prefs.getFloat("x", -1f)
         y = prefs.getFloat("y", -1f)
         intervalMs = prefs.getLong("interval", 250L).coerceIn(50L, 60000L)
+        delayMs = prefs.getLong("delay_ms", 0L).coerceIn(0L, 60000L)
         targetClicks = prefs.getInt("count", 0).coerceAtLeast(0)
         autoPauseEveryClicks = prefs.getInt("auto_pause_every", 0).coerceAtLeast(0)
         autoPauseDurationMs = prefs.getLong("auto_pause_duration", 0L).coerceIn(0L, 600000L)
@@ -109,7 +111,7 @@ object ClickEngine {
                 notifyUpdate()
                 handler.postDelayed(autoResumeTask, autoPauseDurationMs)
             } else if (!paused) {
-                handler.postDelayed(task, intervalMs)
+                handler.postDelayed(task, intervalMs + delayMs)
             }
         }
     }
