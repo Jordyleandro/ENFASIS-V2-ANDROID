@@ -32,7 +32,7 @@ class FloatingPanelService : Service() {
         }
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         buildPanel()
-        ClickEngine.setUpdateListener { updateExecutionStatus() }
+        ClickEngine.setUpdateListener("floating_panel") { updateExecutionStatus() }
         updateExecutionStatus()
     }
 
@@ -61,9 +61,7 @@ class FloatingPanelService : Service() {
         controls.addView(Button(this).apply {
             text = "INICIAR"
             setOnClickListener {
-                val ok = ClickEngine.start(this@FloatingPanelService) {
-                    updateExecutionStatus()
-                }
+                val ok = ClickEngine.start(this@FloatingPanelService)
                 updateExecutionStatus()
                 Toast.makeText(this@FloatingPanelService,
                     if (ok) "Secuencia iniciada" else "Configura X/Y y activa Accesibilidad",
@@ -176,7 +174,7 @@ class FloatingPanelService : Service() {
     }
 
     override fun onDestroy() {
-        ClickEngine.setUpdateListener(null)
+        ClickEngine.setUpdateListener("floating_panel", null)
         ClickEngine.stop()
         panel?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }
         panel = null
