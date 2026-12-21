@@ -267,7 +267,7 @@ class MainActivity : Activity() {
             return
         }
         if (!saveConfiguration()) return
-        val started = ClickEngine.start(this) { refreshStatus() }
+        val started = ClickEngine.start(this)
         if (!started) {
             Toast.makeText(this, "No se pudo iniciar. Revisa las coordenadas y Accesibilidad.", Toast.LENGTH_LONG).show()
         }
@@ -301,7 +301,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::status.isInitialized) {
-            ClickEngine.setUpdateListener { refreshStatus() }
+            ClickEngine.setUpdateListener("main_activity") { refreshStatus() }
             refreshStatus()
             pingScreenActive = true
             pingRunnable.run()
@@ -311,7 +311,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         pingScreenActive = false
         pingHandler.removeCallbacks(pingRunnable)
-        ClickEngine.setUpdateListener(null)
+        ClickEngine.setUpdateListener("main_activity", null)
         super.onPause()
     }
 
