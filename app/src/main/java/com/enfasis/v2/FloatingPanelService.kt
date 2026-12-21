@@ -123,14 +123,12 @@ class FloatingPanelService : Service() {
             }
         })
         root.addView(Button(this).apply {
-            text = "ABRIR BOOMBANG.TV"
+            text = "ABRIR BOOMBANG EN VENTANA"
             setOnClickListener {
-                try {
-                    val launch = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.boombang.tv/"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(launch)
-                } catch (_: Exception) {
-                    Toast.makeText(this@FloatingPanelService, "No hay navegador disponible.", Toast.LENGTH_SHORT).show()
+                if (Settings.canDrawOverlays(this@FloatingPanelService)) {
+                    startService(Intent(this@FloatingPanelService, BoomBangWindowService::class.java))
+                } else {
+                    Toast.makeText(this@FloatingPanelService, "Concede el permiso de ventana flotante.", Toast.LENGTH_LONG).show()
                 }
             }
         })
