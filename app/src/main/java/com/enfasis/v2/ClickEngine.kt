@@ -14,11 +14,18 @@ object ClickEngine {
     private var intervalMs = 250L
     private var x = 0f
     private var y = 0f
-    private var onUpdate: (() -> Unit)? = null
+    @Volatile private var onUpdate: (() -> Unit)? = null
     private val task = Runnable { performNext() }
 
+    fun setUpdateListener(listener: (() -> Unit)?) {
+        onUpdate = listener
+    }
+
     fun start(context: Context, update: (() -> Unit)? = null): Boolean {
-        if (running) return true
+        if (running) {
+            if (update != null) onUpdate = update
+            return true
+        }
         val prefs = context.getSharedPreferences("enfasis_config", Context.MODE_PRIVATE)
         x = prefs.getFloat("x", -1f)
         y = prefs.getFloat("y", -1f)
@@ -26,7 +33,7 @@ object ClickEngine {
         targetClicks = prefs.getInt("count", 0).coerceAtLeast(0)
         if (x < 0f || y < 0f || EnfasisAccessibilityService.instance == null) return false
         completedClicks = 0
-        onUpdate = update
+        if (update != null) onUpdate = update
         running = true
         notifyUpdate()
         performNext()
