@@ -126,7 +126,7 @@ class EnfasisConfigWindowService : Service() {
             ClickEngine.stop()
             refreshStatus()
         })
-        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") { showCoordinatePicker() })
+        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") { Toast.makeText(this@EnfasisConfigWindowService, "Abriendo selector de coordenadas…", Toast.LENGTH_SHORT).show(); showCoordinatePicker() })
         fields.addView(makeButton("CARGAR CONFIG[1]") { loadProfile(1) })
         fields.addView(makeButton("GUARDAR CONFIG[1]") { saveProfile(1) })
         fields.addView(makeButton("CARGAR CONFIG[2]") { loadProfile(2) })
@@ -368,7 +368,7 @@ class EnfasisConfigWindowService : Service() {
         pauseButton = makeButton("PAUSAR") { ClickEngine.togglePause(); refreshStatus() }
         fields.addView(pauseButton)
         fields.addView(makeButton("DETENER") { ClickEngine.stop(); refreshStatus() })
-        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") { showCoordinatePicker() })
+        fields.addView(makeButton("SELECCIONAR PUNTO EN PANTALLA") { Toast.makeText(this@EnfasisConfigWindowService, "Abriendo selector de coordenadas…", Toast.LENGTH_SHORT).show(); showCoordinatePicker() })
         fields.addView(makeButton("CARGAR CONFIG[1]") { loadProfile(1) })
         fields.addView(makeButton("GUARDAR CONFIG[1]") { saveProfile(1) })
         fields.addView(makeButton("CARGAR CONFIG[2]") { loadProfile(2) })
@@ -534,7 +534,7 @@ class EnfasisConfigWindowService : Service() {
         toolbar.addView(cancel,LinearLayout.LayoutParams(dp(120),dp(52)))
         val toolbarParams=WindowManager.LayoutParams(
             dp(280),dp(60),type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply { gravity=Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y=dp(24) }
         pickerMarker=marker; pickerToolbar=toolbar
