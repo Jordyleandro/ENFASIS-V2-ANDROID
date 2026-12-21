@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -22,6 +24,23 @@ class MainActivity : Activity() {
     private lateinit var intervalInput: EditText
     private lateinit var clicksInput: EditText
     private lateinit var pauseButton: Button
+    private lateinit var pingStatus: TextView
+    private val pingHandler = Handler(Looper.getMainLooper())
+    private var pingScreenActive = false
+    private val pingRunnable = object : Runnable {
+        override fun run() {
+            if (!pingScreenActive) return
+            PingMonitor.measure { latency ->
+                if (!pingScreenActive) return@measure
+                pingStatus.text = if (latency != null) {
+                    "Ping de conexión BoomBang (TCP): $latency ms"
+                } else {
+                    "Ping de conexión BoomBang (TCP): sin conexión"
+                }
+            }
+            pingHandler.postDelayed(this, 10000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +79,13 @@ class MainActivity : Activity() {
         }
         root.addView(title, matchWidth())
         root.addView(status, matchWidth())
+        pingStatus = TextView(this).apply {
+            text = "Ping de conexión BoomBang (TCP): midiendo..."
+            textSize = 13f
+            setTextColor(0xFF8FC7FF.toInt())
+            setPadding(0, 0, 0, 14)
+        }
+        root.addView(pingStatus, matchWidth())
         root.addView(Button(this).apply {
             text = "ACTIVAR ACCESIBILIDAD"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
@@ -267,10 +293,14 @@ class MainActivity : Activity() {
         if (::status.isInitialized) {
             ClickEngine.setUpdateListener { refreshStatus() }
             refreshStatus()
+            pingScreenActive = true
+            pingRunnable.run()
         }
     }
 
     override fun onPause() {
+        pingScreenActive = false
+        pingHandler.removeCallbacks(pingRunnable)
         ClickEngine.setUpdateListener(null)
         super.onPause()
     }
