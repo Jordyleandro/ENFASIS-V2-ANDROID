@@ -33,7 +33,8 @@ La inspección de cadenas no revela por sí sola la lógica exacta de cada contr
 - Intervalo configurable entre 50 y 60000 ms.
 - Cantidad de clics; 0 significa ejecución continua.
 - Contador de clics y estado de ejecución.
-- Panel flotante arrastrable con INICIAR, DETENER, acceso a COORDENADAS y cierre.
+- Panel flotante arrastrable con INICIAR, PAUSAR/REANUDAR, DETENER, acceso a COORDENADAS, acceso a BoomBang.TV y cierre.
+- Acceso directo para abrir BoomBang.TV en el navegador desde la pantalla principal.
 - Permisos de accesibilidad y ventana flotante.
 - Guardado y recuperación de los últimos ajustes.
 - Ocho perfiles CONFIG[1] a CONFIG[8], con botones separados para guardar y cargar.
@@ -42,8 +43,8 @@ La inspección de cadenas no revela por sí sola la lógica exacta de cada contr
 
 ## Pendiente de adaptación y pruebas
 
-- Pausa configurable y validación de su semántica frente al EXE.
-- Funciones Ping y Clicks + Ping.
+- Pausa manual y reanudación implementadas; queda pendiente verificar la pausa automática configurable del EXE.
+- Indicador de tiempo de conexión TCP hacia boombang.tv (no equivale al ping interno del juego); queda pendiente reconstruir Clicks + Ping.
 - Delay y dispersión, después de verificar su comportamiento.
 - Revisar qué funciones de Windows tienen equivalencia posible en Android.
 - Pruebas de funcionamiento real en el teléfono y mejoras del panel flotante.
