@@ -7,8 +7,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -215,12 +217,24 @@ class MainActivity : Activity() {
         val count = clicksInput.text.toString().toIntOrNull()
         val pauseEvery = autoPauseEveryInput.text.toString().toIntOrNull()
         val pauseDuration = autoPauseDurationInput.text.toString().toLongOrNull()
-        if (x == null || y == null || interval == null || count == null ||
+        val displayMetrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(displayMetrics)
+        val coordinatesValid = x != null && y != null &&
+            x.isFinite() && y.isFinite() &&
+            x >= 0f && y >= 0f &&
+            x < displayMetrics.widthPixels && y < displayMetrics.heightPixels
+
+        if (!coordinatesValid || interval == null || count == null ||
             pauseEvery == null || pauseDuration == null ||
-            x < 0f || y < 0f || interval !in 50L..60000L || count < 0 ||
+            interval !in 50L..60000L || count < 0 ||
             pauseEvery < 0 || pauseDuration !in 0L..600000L ||
             (pauseEvery > 0 && pauseDuration < 1000L)) {
-            Toast.makeText(this, "Revisa X/Y, intervalo, cantidad y pausa automática. Si activas la pausa, usa al menos 1000 ms.", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Revisa X/Y: deben estar dentro de la pantalla (${displayMetrics.widthPixels} × ${displayMetrics.heightPixels} px). También revisa intervalo, cantidad y pausa automática.",
+                Toast.LENGTH_LONG
+            ).show()
             return false
         }
         getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
