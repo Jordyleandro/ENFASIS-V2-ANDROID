@@ -20,6 +20,7 @@ class FloatingPanelService : Service() {
     private lateinit var windowManager: WindowManager
     private var panel: View? = null
     private lateinit var params: WindowManager.LayoutParams
+    private lateinit var executionStatus: TextView
 
     override fun onCreate() {
         super.onCreate()
@@ -30,6 +31,8 @@ class FloatingPanelService : Service() {
         }
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         buildPanel()
+        ClickEngine.setUpdateListener { updateExecutionStatus() }
+        updateExecutionStatus()
     }
 
     private fun buildPanel() {
@@ -45,11 +48,22 @@ class FloatingPanelService : Service() {
             setPadding(8, 8, 8, 12)
         }
         root.addView(header)
+
+        executionStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xFFFFD166.toInt())
+            setPadding(8, 2, 8, 10)
+        }
+        root.addView(executionStatus)
+
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(Button(this).apply {
             text = "INICIAR"
             setOnClickListener {
-                val ok = ClickEngine.start(this@FloatingPanelService)
+                val ok = ClickEngine.start(this@FloatingPanelService) {
+                    updateExecutionStatus()
+                }
+                updateExecutionStatus()
                 Toast.makeText(this@FloatingPanelService,
                     if (ok) "Secuencia iniciada" else "Configura X/Y y activa Accesibilidad",
                     Toast.LENGTH_SHORT).show()
@@ -57,7 +71,10 @@ class FloatingPanelService : Service() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(Button(this).apply {
             text = "DETENER"
-            setOnClickListener { ClickEngine.stop() }
+            setOnClickListener {
+                ClickEngine.stop()
+                updateExecutionStatus()
+            }
         }, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(Button(this).apply {
             text = "COORD."
@@ -73,6 +90,7 @@ class FloatingPanelService : Service() {
             text = "CERRAR PANEL"
             setOnClickListener { stopSelf() }
         })
+
         val saved = getSharedPreferences("enfasis_panel", MODE_PRIVATE)
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -85,11 +103,13 @@ class FloatingPanelService : Service() {
             x = saved.getInt("x", 16).coerceAtLeast(0)
             y = saved.getInt("y", 180).coerceAtLeast(0)
         }
+
         header.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
             private var startY = 0
             private var touchX = 0f
             private var touchY = 0f
+
             override fun onTouch(v: View, event: MotionEvent): Boolean {
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
@@ -114,11 +134,18 @@ class FloatingPanelService : Service() {
                 return false
             }
         })
+
         panel = root
         windowManager.addView(root, params)
     }
 
+    private fun updateExecutionStatus() {
+        if (!::executionStatus.isInitialized) return
+        executionStatus.text = "Estado: ${if (ClickEngine.running) "EJECUTANDO" else "DETENIDO"}  |  Clics: ${ClickEngine.completedClicks}"
+    }
+
     override fun onDestroy() {
+        ClickEngine.setUpdateListener(null)
         ClickEngine.stop()
         panel?.let { if (it.isAttachedToWindow) windowManager.removeView(it) }
         panel = null
