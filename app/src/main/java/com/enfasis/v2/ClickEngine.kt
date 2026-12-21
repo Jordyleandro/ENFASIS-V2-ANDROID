@@ -8,6 +8,8 @@ object ClickEngine {
     private val handler = Handler(Looper.getMainLooper())
     @Volatile var running: Boolean = false
         private set
+    @Volatile var paused: Boolean = false
+        private set
     @Volatile var completedClicks: Int = 0
         private set
     private var targetClicks = 0
@@ -33,6 +35,7 @@ object ClickEngine {
         targetClicks = prefs.getInt("count", 0).coerceAtLeast(0)
         if (x < 0f || y < 0f || EnfasisAccessibilityService.instance == null) return false
         completedClicks = 0
+        paused = false
         if (update != null) onUpdate = update
         running = true
         notifyUpdate()
@@ -40,14 +43,33 @@ object ClickEngine {
         return true
     }
 
+    fun pause() {
+        if (!running || paused) return
+        paused = true
+        handler.removeCallbacks(task)
+        notifyUpdate()
+    }
+
+    fun resume() {
+        if (!running || !paused) return
+        paused = false
+        notifyUpdate()
+        handler.post(task)
+    }
+
+    fun togglePause() {
+        if (paused) resume() else pause()
+    }
+
     fun stop() {
         handler.removeCallbacks(task)
         running = false
+        paused = false
         notifyUpdate()
     }
 
     private fun performNext() {
-        if (!running) return
+        if (!running || paused) return
         if (targetClicks > 0 && completedClicks >= targetClicks) {
             stop()
             return
@@ -67,7 +89,7 @@ object ClickEngine {
             notifyUpdate()
             if (targetClicks > 0 && completedClicks >= targetClicks) {
                 stop()
-            } else {
+            } else if (!paused) {
                 handler.postDelayed(task, intervalMs)
             }
         }
