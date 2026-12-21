@@ -37,13 +37,13 @@ La inspección de cadenas no revela por sí sola la lógica exacta de cada contr
 - Acceso directo para abrir BoomBang.TV en el navegador desde la pantalla principal.
 - Permisos de accesibilidad y ventana flotante.
 - Guardado y recuperación de los últimos ajustes.
-- Ocho perfiles CONFIG[1] a CONFIG[8], con botones separados para guardar y cargar.
+- Ocho perfiles CONFIG[1] a CONFIG[8], con botones separados para guardar y cargar; ahora también guardan la configuración de pausa automática.
 - Un único motor de clics compartido por la pantalla principal y el panel flotante.
 - Compilación automatizada mediante GitHub Actions.
 
 ## Pendiente de adaptación y pruebas
 
-- Pausa manual y reanudación implementadas; queda pendiente verificar la pausa automática configurable del EXE.
+- Pausa manual y reanudación implementadas. Se añadió una adaptación Android de pausa automática: descansar durante una duración configurada después de cada cantidad de clics. Su equivalencia exacta con el control Pausa del EXE queda pendiente de contrastar con el comportamiento original.
 - Indicador de tiempo de conexión TCP hacia boombang.tv (no equivale al ping interno del juego); queda pendiente reconstruir Clicks + Ping.
 - Delay y dispersión, después de verificar su comportamiento.
 - Revisar qué funciones de Windows tienen equivalencia posible en Android.

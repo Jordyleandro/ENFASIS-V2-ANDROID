@@ -23,6 +23,8 @@ class MainActivity : Activity() {
     private lateinit var yInput: EditText
     private lateinit var intervalInput: EditText
     private lateinit var clicksInput: EditText
+    private lateinit var autoPauseEveryInput: EditText
+    private lateinit var autoPauseDurationInput: EditText
     private lateinit var pauseButton: Button
     private lateinit var pingStatus: TextView
     private val pingHandler = Handler(Looper.getMainLooper())
@@ -102,6 +104,18 @@ class MainActivity : Activity() {
         }, matchWidth())
         clicksInput = numberField("0")
         root.addView(clicksInput, matchWidth())
+        root.addView(TextView(this).apply {
+            text = "Pausa automática: cada cuántos clics (0 = desactivada)"
+            setTextColor(0xFFFFFFFF.toInt())
+        }, matchWidth())
+        autoPauseEveryInput = numberField("0")
+        root.addView(autoPauseEveryInput, matchWidth())
+        root.addView(TextView(this).apply {
+            text = "Duración de pausa automática (ms, mínimo 1000)"
+            setTextColor(0xFFFFFFFF.toInt())
+        }, matchWidth())
+        autoPauseDurationInput = numberField("0")
+        root.addView(autoPauseDurationInput, matchWidth())
         root.addView(Button(this).apply {
             text = "INICIAR"
             setOnClickListener { startClicking() }
@@ -190,6 +204,8 @@ class MainActivity : Activity() {
         if (y >= 0f) yInput.setText(y.toString())
         intervalInput.setText(prefs.getLong("interval", 250L).toString())
         clicksInput.setText(prefs.getInt("count", 0).toString())
+        autoPauseEveryInput.setText(prefs.getInt("auto_pause_every", 0).toString())
+        autoPauseDurationInput.setText(prefs.getLong("auto_pause_duration", 0L).toString())
     }
 
     private fun saveConfiguration(): Boolean {
@@ -197,14 +213,21 @@ class MainActivity : Activity() {
         val y = yInput.text.toString().toFloatOrNull()
         val interval = intervalInput.text.toString().toLongOrNull()
         val count = clicksInput.text.toString().toIntOrNull()
+        val pauseEvery = autoPauseEveryInput.text.toString().toIntOrNull()
+        val pauseDuration = autoPauseDurationInput.text.toString().toLongOrNull()
         if (x == null || y == null || interval == null || count == null ||
-            x < 0f || y < 0f || interval !in 50L..60000L || count < 0) {
-            Toast.makeText(this, "Completa X/Y, intervalo (50–60000 ms) y cantidad (0 o más).", Toast.LENGTH_LONG).show()
+            pauseEvery == null || pauseDuration == null ||
+            x < 0f || y < 0f || interval !in 50L..60000L || count < 0 ||
+            pauseEvery < 0 || pauseDuration !in 0L..600000L ||
+            (pauseEvery > 0 && pauseDuration < 1000L)) {
+            Toast.makeText(this, "Revisa X/Y, intervalo, cantidad y pausa automática. Si activas la pausa, usa al menos 1000 ms.", Toast.LENGTH_LONG).show()
             return false
         }
         getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
             .putFloat("x", x).putFloat("y", y)
-            .putLong("interval", interval).putInt("count", count).apply()
+            .putLong("interval", interval).putInt("count", count)
+            .putInt("auto_pause_every", pauseEvery)
+            .putLong("auto_pause_duration", pauseDuration).apply()
         return true
     }
 
@@ -231,6 +254,8 @@ class MainActivity : Activity() {
             .putFloat("y_$index", prefs.getFloat("y", -1f))
             .putLong("interval_$index", prefs.getLong("interval", 250L))
             .putInt("count_$index", prefs.getInt("count", 0))
+            .putInt("auto_pause_every_$index", prefs.getInt("auto_pause_every", 0))
+            .putLong("auto_pause_duration_$index", prefs.getLong("auto_pause_duration", 0L))
             .putBoolean("saved_$index", true)
             .apply()
         Toast.makeText(this, "CONFIG[$index] guardada.", Toast.LENGTH_SHORT).show()
@@ -246,10 +271,14 @@ class MainActivity : Activity() {
         val y = profiles.getFloat("y_$index", -1f)
         val interval = profiles.getLong("interval_$index", 250L)
         val count = profiles.getInt("count_$index", 0)
+        val pauseEvery = profiles.getInt("auto_pause_every_$index", 0)
+        val pauseDuration = profiles.getLong("auto_pause_duration_$index", 0L)
         xInput.setText(x.toString())
         yInput.setText(y.toString())
         intervalInput.setText(interval.toString())
         clicksInput.setText(count.toString())
+        autoPauseEveryInput.setText(pauseEvery.toString())
+        autoPauseDurationInput.setText(pauseDuration.toString())
         saveConfiguration()
         Toast.makeText(this, "CONFIG[$index] cargada.", Toast.LENGTH_SHORT).show()
     }

@@ -13,11 +13,20 @@ object ClickEngine {
     @Volatile var completedClicks: Int = 0
         private set
     private var targetClicks = 0
+    private var autoPauseEveryClicks = 0
+    private var autoPauseDurationMs = 0L
     private var intervalMs = 250L
     private var x = 0f
     private var y = 0f
     private val updateListeners = linkedMapOf<String, () -> Unit>()
     private val task = Runnable { performNext() }
+    private val autoResumeTask = Runnable {
+        if (running && paused) {
+            paused = false
+            notifyUpdate()
+            handler.post(task)
+        }
+    }
 
     fun setUpdateListener(owner: String, listener: (() -> Unit)?) {
         if (listener == null) updateListeners.remove(owner) else updateListeners[owner] = listener
@@ -32,6 +41,8 @@ object ClickEngine {
         y = prefs.getFloat("y", -1f)
         intervalMs = prefs.getLong("interval", 250L).coerceIn(50L, 60000L)
         targetClicks = prefs.getInt("count", 0).coerceAtLeast(0)
+        autoPauseEveryClicks = prefs.getInt("auto_pause_every", 0).coerceAtLeast(0)
+        autoPauseDurationMs = prefs.getLong("auto_pause_duration", 0L).coerceIn(0L, 600000L)
         if (x < 0f || y < 0f || EnfasisAccessibilityService.instance == null) return false
         completedClicks = 0
         paused = false
@@ -45,11 +56,13 @@ object ClickEngine {
         if (!running || paused) return
         paused = true
         handler.removeCallbacks(task)
+        handler.removeCallbacks(autoResumeTask)
         notifyUpdate()
     }
 
     fun resume() {
         if (!running || !paused) return
+        handler.removeCallbacks(autoResumeTask)
         paused = false
         notifyUpdate()
         handler.post(task)
@@ -61,6 +74,7 @@ object ClickEngine {
 
     fun stop() {
         handler.removeCallbacks(task)
+        handler.removeCallbacks(autoResumeTask)
         running = false
         paused = false
         notifyUpdate()
@@ -87,6 +101,13 @@ object ClickEngine {
             notifyUpdate()
             if (targetClicks > 0 && completedClicks >= targetClicks) {
                 stop()
+            } else if (!paused && autoPauseEveryClicks > 0 &&
+                autoPauseDurationMs >= 1000L &&
+                completedClicks % autoPauseEveryClicks == 0
+            ) {
+                paused = true
+                notifyUpdate()
+                handler.postDelayed(autoResumeTask, autoPauseDurationMs)
             } else if (!paused) {
                 handler.postDelayed(task, intervalMs)
             }
