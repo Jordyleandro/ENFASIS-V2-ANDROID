@@ -22,7 +22,7 @@ import android.widget.Toast
 class EnfasisConfigWindowService : Service() {
     private lateinit var wm: WindowManager
     private var panel: FrameLayout? = null
-    private var bubble: TextView? = null
+    private var bubble: View? = null
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var status: TextView
     private lateinit var pauseButton: Button
@@ -268,18 +268,53 @@ class EnfasisConfigWindowService : Service() {
         savedY = params.y
         wm.removeView(root)
         panel = null
-        val mini = TextView(this).apply {
-            text = "ENFASIS V2  ▣  TOCAR PARA ABRIR"
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+        val mini = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(4), dp(5), dp(4))
             setBackgroundColor(0xEE26364D.toInt())
+        }
+        val startMini = Button(this).apply {
+            text = "INICIAR"
+            textSize = 10f
+            isAllCaps = false
+            setPadding(dp(3), 0, dp(3), 0)
+            setOnClickListener {
+                if (saveCurrent()) {
+                    val ok = ClickEngine.start(this@EnfasisConfigWindowService)
+                    Toast.makeText(
+                        this@EnfasisConfigWindowService,
+                        if (ok) "ENFASIS iniciado" else "Activa Accesibilidad y revisa X/Y",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    refreshStatus()
+                }
+            }
+        }
+        val stopMini = Button(this).apply {
+            text = "DETENER"
+            textSize = 10f
+            isAllCaps = false
+            setPadding(dp(3), 0, dp(3), 0)
+            setOnClickListener {
+                ClickEngine.stop()
+                refreshStatus()
+            }
+        }
+        val openMini = Button(this).apply {
+            text = "ABRIR"
+            textSize = 10f
+            isAllCaps = false
+            setPadding(dp(3), 0, dp(3), 0)
             setOnClickListener { restorePanel() }
         }
+        mini.addView(startMini, LinearLayout.LayoutParams(0, -1, 1f))
+        mini.addView(stopMini, LinearLayout.LayoutParams(0, -1, 1f))
+        mini.addView(openMini, LinearLayout.LayoutParams(0, -1, 1f))
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
         val miniParams = WindowManager.LayoutParams(
-            dp(210), dp(50), type,
+            dp(270), dp(54), type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
