@@ -141,6 +141,16 @@ class MainActivity : Activity() {
             setOnClickListener { if (saveConfiguration()) Toast.makeText(this@MainActivity, "Configuración guardada.", Toast.LENGTH_SHORT).show() }
         }, matchWidth())
         root.addView(Button(this).apply {
+            text = "ABRIR BOOMBANG.TV"
+            setOnClickListener {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.boombang.tv/")))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "No hay navegador disponible.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }, matchWidth())
+        root.addView(Button(this).apply {
             text = "ABRIR PANEL FLOTANTE"
             setOnClickListener {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
