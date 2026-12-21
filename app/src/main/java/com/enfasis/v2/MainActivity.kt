@@ -107,9 +107,10 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Primero concede el permiso de ventana flotante.", Toast.LENGTH_LONG).show()
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                 } else {
-                    saveOverlayConfiguration()
-                    startService(Intent(this@MainActivity, FloatingPanelService::class.java))
-                    Toast.makeText(this@MainActivity, "Panel flotante abierto.", Toast.LENGTH_SHORT).show()
+                    if (saveOverlayConfiguration()) {
+                        startService(Intent(this@MainActivity, FloatingPanelService::class.java))
+                        Toast.makeText(this@MainActivity, "Panel flotante abierto.", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }, matchWidth())
@@ -126,18 +127,19 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
-    private fun saveOverlayConfiguration() {
+    private fun saveOverlayConfiguration(): Boolean {
         val x = xInput.text.toString().toFloatOrNull()
         val y = yInput.text.toString().toFloatOrNull()
         val interval = intervalInput.text.toString().toLongOrNull()
         val count = clicksInput.text.toString().toIntOrNull()
         if (x == null || y == null || interval == null || count == null || x < 0f || y < 0f || interval !in 50L..60000L || count < 0) {
             Toast.makeText(this, "Completa X/Y, intervalo y cantidad antes de abrir el panel.", Toast.LENGTH_LONG).show()
-            return
+            return false
         }
         getSharedPreferences("enfasis_config", MODE_PRIVATE).edit()
             .putFloat("x", x).putFloat("y", y)
             .putLong("interval", interval).putInt("count", count).apply()
+        return true
     }
 
     private fun numberField(value: String): EditText = EditText(this).apply {
